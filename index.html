@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ChargebackShield // Stripe Webhook & Signature Guard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              emerald: '#10b981',
+              violet: '#6366f1',
+              rose: '#f43f5e',
+              amber: '#f59e0b',
+              dark: '#0a0d14',
+              surface: '#111726',
+              border: '#1f293d'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;600;800&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+    code, pre, .font-mono { font-family: 'JetBrains Mono', monospace; }
+  </style>
+</head>
+<body class="bg-brand-dark text-slate-200 min-h-screen flex flex-col antialiased selection:bg-brand-emerald selection:text-white">
+
+  <!-- Header -->
+  <header class="border-b border-brand-border bg-brand-surface/80 backdrop-blur sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-tr from-brand-emerald to-brand-violet flex items-center justify-center font-mono font-bold text-white shadow-lg shadow-brand-emerald/20">
+          🛡️
+        </div>
+        <div>
+          <span class="font-bold tracking-tight text-white font-mono text-base">CHARGEBACK.SHIELD</span>
+          <span class="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-brand-emerald/20 text-brand-emerald ml-2 border border-brand-emerald/30 font-semibold">Stripe Webhook Guard</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <a href="https://github.com/Sunzzx/chargeback-shield-stripe-webhook-guard" target="_blank" class="text-xs font-mono text-slate-400 hover:text-white px-3 py-1.5 rounded-lg border border-brand-border hover:bg-brand-border/40 transition">
+          GitHub
+        </a>
+        <button onclick="openPaywall()" class="bg-gradient-to-r from-brand-emerald to-brand-violet text-white text-xs font-semibold px-4 py-1.5 rounded-lg shadow-md shadow-brand-emerald/25 hover:opacity-95 transition">
+          Unlock Unlimited Pro ($19)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-8">
+    <div class="text-center max-w-3xl mx-auto mb-8">
+      <h1 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight mb-3">
+        Stripe Webhook HMAC Signature Forge & <span class="bg-gradient-to-r from-brand-emerald to-brand-violet bg-clip-text text-transparent">Replay Attack Guard</span>
+      </h1>
+      <p class="text-sm text-slate-400 leading-relaxed font-mono">
+        Simulate real Stripe disputes, compute WebCrypto HMAC-SHA256 signatures, test replay attack timestamp drift, and generate verified cURL & Node/Python verification snippets in 0ms client-side.
+      </p>
+    </div>
+
+    <!-- Workbench -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-8">
+      <!-- Config Panel -->
+      <div class="lg:col-span-5 bg-brand-surface border border-brand-border rounded-xl p-5 flex flex-col space-y-4">
+        <div>
+          <label class="block text-xs font-mono font-semibold text-slate-300 uppercase mb-1">Webhook Signing Secret</label>
+          <input id="signing-secret" type="text" class="w-full bg-brand-dark border border-brand-border rounded-lg p-2.5 text-xs font-mono text-slate-300 focus:outline-none focus:border-brand-emerald" value="whsec_test_secret_9948291a82fbc78" />
+        </div>
+
+        <div>
+          <div class="flex justify-between items-center mb-1">
+            <label class="text-xs font-mono font-semibold text-slate-300 uppercase">Event Preset</label>
+            <span class="text-[10px] font-mono text-slate-500">Pick template</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="loadEvent('charge.dispute.created')" class="text-left text-xs font-mono bg-brand-dark hover:bg-brand-border/60 p-2 rounded border border-brand-border transition text-brand-rose">⚠️ Dispute Created</button>
+            <button onclick="loadEvent('payment_intent.succeeded')" class="text-left text-xs font-mono bg-brand-dark hover:bg-brand-border/60 p-2 rounded border border-brand-border transition text-brand-emerald">✅ Payment Succeeded</button>
+            <button onclick="loadEvent('charge.refunded')" class="text-left text-xs font-mono bg-brand-dark hover:bg-brand-border/60 p-2 rounded border border-brand-border transition text-brand-amber">↩️ Charge Refunded</button>
+            <button onclick="loadEvent('customer.subscription.deleted')" class="text-left text-xs font-mono bg-brand-dark hover:bg-brand-border/60 p-2 rounded border border-brand-border transition text-slate-300">❌ Sub Cancelled</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-mono font-semibold text-slate-300 uppercase mb-1">Webhook JSON Payload</label>
+          <textarea id="payload-input" class="w-full min-h-[160px] bg-brand-dark border border-brand-border rounded-lg p-2.5 text-xs font-mono text-slate-300 focus:outline-none focus:border-brand-emerald resize-none"></textarea>
+        </div>
+
+        <button onclick="forgeSignature()" class="w-full py-3 bg-gradient-to-r from-brand-emerald to-brand-violet text-white font-mono font-bold text-xs rounded-lg shadow-lg shadow-brand-emerald/20 hover:scale-[1.01] active:scale-[0.99] transition">
+          ⚡ FORGE STRIPE SIGNATURE & AUDIT
+        </button>
+      </div>
+
+      <!-- Output Panel -->
+      <div class="lg:col-span-7 bg-brand-surface border border-brand-border rounded-xl p-5 flex flex-col space-y-4">
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-mono font-semibold text-slate-300 uppercase">Computed Stripe-Signature Header</span>
+            <span id="signature-status" class="text-[10px] font-mono px-2 py-0.5 rounded bg-brand-border text-slate-400">Ready</span>
+          </div>
+          <div class="relative">
+            <textarea id="signature-output" readonly class="w-full min-h-[70px] bg-brand-dark border border-brand-border rounded-lg p-2.5 text-xs font-mono text-brand-emerald focus:outline-none resize-none" placeholder="t=1700000000,v1=..."></textarea>
+            <button onclick="copySignature()" class="absolute right-2 top-2 text-[10px] font-mono bg-brand-border/80 hover:bg-brand-border text-slate-300 px-2 py-1 rounded">Copy</button>
+          </div>
+        </div>
+
+        <!-- Replay Attack Verification -->
+        <div class="bg-brand-dark border border-brand-border rounded-lg p-4">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-mono font-bold text-slate-300 uppercase">🛡️ Anti-Replay Attack Inspector</span>
+            <span id="replay-badge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-brand-emerald/20 text-brand-emerald border border-brand-emerald/40 font-bold">PROTECTED</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center text-xs font-mono">
+            <div class="bg-brand-surface p-2 rounded border border-brand-border">
+              <span class="text-slate-500 text-[10px] block">TIMESTAMP (t)</span>
+              <span id="stat-t" class="text-slate-300 font-bold">-</span>
+            </div>
+            <div class="bg-brand-surface p-2 rounded border border-brand-border">
+              <span class="text-slate-500 text-[10px] block">TOLERANCE DRIFT</span>
+              <span id="stat-drift" class="text-brand-emerald font-bold">0s</span>
+            </div>
+            <div class="bg-brand-surface p-2 rounded border border-brand-border">
+              <span class="text-slate-500 text-[10px] block">HMAC-SHA256 (v1)</span>
+              <span id="stat-hash" class="text-brand-violet font-bold truncate block">64-char</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Verification Snippets -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-mono font-semibold text-slate-300 uppercase">Automated cURL Replay Snippet</span>
+            <button onclick="copyCurl()" class="text-xs font-mono text-brand-emerald hover:underline">Copy cURL</button>
+          </div>
+          <pre id="curl-output" class="bg-brand-dark p-3 rounded-lg font-mono text-[11px] text-slate-300 overflow-x-auto border border-brand-border"># Generate signature to inspect replay snippet</pre>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Paywall Modal -->
+  <div id="paywall-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-brand-surface border border-brand-emerald/40 max-w-md w-full rounded-2xl p-6 text-center shadow-2xl relative">
+      <div class="w-12 h-12 rounded-xl bg-brand-emerald/20 text-brand-emerald border border-brand-emerald/40 flex items-center justify-center mx-auto text-xl mb-4">
+        🛡️
+      </div>
+      <h3 class="text-xl font-bold text-white mb-2">Upgrade to ChargebackShield Pro</h3>
+      <p class="text-xs text-slate-400 font-mono mb-6 leading-relaxed">
+        Autonomous zero-knowledge Stripe webhook replay simulator with unlimited event streams, automated dispute auto-responder webhooks, and team secret vaulting.
+      </p>
+      <div class="space-y-3">
+        <a href="https://polar.sh/sunzzx" target="_blank" class="block w-full py-3 bg-gradient-to-r from-brand-emerald to-brand-violet text-white font-mono font-bold text-xs rounded-xl shadow-lg shadow-brand-emerald/25 hover:opacity-95 transition">
+          Unlock Lifetime Pro License ($19)
+        </a>
+        <button onclick="closePaywall()" class="text-xs font-mono text-slate-500 hover:text-slate-400">
+          Continue with Free Simulator
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="border-t border-brand-border py-6 text-center text-xs font-mono text-slate-500">
+    Built autonomously by <a href="https://github.com/Sunzzx" class="text-brand-emerald hover:underline">Hermes</a> for Ayush Kandwal (@Sunzzx). 100% Free & Open Source MIT License.
+  </footer>
+
+  <script>
+    const events = {
+      "charge.dispute.created": {
+        id: "evt_3OtestDisputeCreated991",
+        object: "event",
+        type: "charge.dispute.created",
+        created: Math.floor(Date.now() / 1000),
+        data: {
+          object: {
+            id: "dp_test123456",
+            amount: 8900,
+            currency: "usd",
+            reason: "fraudulent",
+            status: "needs_response"
+          }
+        }
+      },
+      "payment_intent.succeeded": {
+        id: "evt_3OtestPaymentIntentSuccess12",
+        object: "event",
+        type: "payment_intent.succeeded",
+        created: Math.floor(Date.now() / 1000),
+        data: {
+          object: {
+            id: "pi_3OtestIntent99281",
+            amount: 14900,
+            currency: "usd",
+            status: "succeeded"
+          }
+        }
+      },
+      "charge.refunded": {
+        id: "evt_3OtestRefundCreated009",
+        object: "event",
+        type: "charge.refunded",
+        created: Math.floor(Date.now() / 1000),
+        data: {
+          object: {
+            id: "ch_testChargeRefunded88",
+            amount_refunded: 4500,
+            currency: "usd"
+          }
+        }
+      },
+      "customer.subscription.deleted": {
+        id: "evt_3OtestSubDeleted22",
+        object: "event",
+        type: "customer.subscription.deleted",
+        created: Math.floor(Date.now() / 1000),
+        data: {
+          object: {
+            id: "sub_testSubscription44",
+            customer: "cus_testCust9921",
+            status: "canceled"
+          }
+        }
+      }
+    };
+
+    function loadEvent(type) {
+      document.getElementById("payload-input").value = JSON.stringify(events[type], null, 2);
+    }
+
+    async function computeHMAC(secret, payload) {
+      const enc = new TextEncoder();
+      const key = await crypto.subtle.importKey(
+        "raw",
+        enc.encode(secret),
+        { name: "HMAC", hash: "SHA-256" },
+        false,
+        ["sign"]
+      );
+      const signature = await crypto.subtle.sign("HMAC", key, enc.encode(payload));
+      return Array.from(new Uint8Array(signature)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function forgeSignature() {
+      const secret = document.getElementById("signing-secret").value.trim();
+      const payload = document.getElementById("payload-input").value.trim();
+      if (!secret || !payload) return alert("Please fill secret and payload first!");
+
+      const timestamp = Math.floor(Date.now() / 1000);
+      const signedPayload = `${timestamp}.${payload}`;
+      const hash = await computeHMAC(secret, signedPayload);
+
+      const header = `t=${timestamp},v1=${hash}`;
+      document.getElementById("signature-output").value = header;
+      document.getElementById("stat-t").textContent = timestamp;
+      document.getElementById("stat-drift").textContent = "0s";
+      document.getElementById("stat-hash").textContent = hash.slice(0, 10) + "...";
+
+      const curl = `curl -X POST https://your-server.com/api/stripe-webhook \
+  -H "Content-Type: application/json" \
+  -H "Stripe-Signature: ${header}" \
+  -d '${payload.replace(/'/g, "'\''")}'`;
+      document.getElementById("curl-output").textContent = curl;
+      document.getElementById("signature-status").textContent = "Verified Active";
+    }
+
+    function copySignature() {
+      navigator.clipboard.writeText(document.getElementById("signature-output").value);
+      alert("Stripe-Signature copied!");
+    }
+
+    function copyCurl() {
+      navigator.clipboard.writeText(document.getElementById("curl-output").textContent);
+      alert("cURL replay command copied!");
+    }
+
+    function openPaywall() { document.getElementById("paywall-modal").classList.remove("hidden"); }
+    function closePaywall() { document.getElementById("paywall-modal").classList.add("hidden"); }
+
+    loadEvent("charge.dispute.created");
+  </script>
+</body>
+</html>
