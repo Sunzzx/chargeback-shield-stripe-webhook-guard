@@ -4,6 +4,31 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ChargebackShield // Stripe Webhook & Signature Guard</title>
+  <meta name="description" content="Simulate Stripe dispute and payment webhook payloads, compute WebCrypto HMAC-SHA256 Stripe-Signature headers, test replay timestamp drift, and generate verification snippets client-side.">
+  <link rel="canonical" href="https://chargeback-shield-stripe-webhook-gu.vercel.app/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://chargeback-shield-stripe-webhook-gu.vercel.app/">
+  <meta property="og:title" content="ChargebackShield — Stripe Webhook HMAC Signature & Replay Guard">
+  <meta property="og:description" content="Compute WebCrypto HMAC-SHA256 Stripe-Signature headers, inspect replay timestamp drift, and generate verification snippets locally in your browser.">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="ChargebackShield — Stripe Webhook HMAC Signature & Replay Guard">
+  <meta name="twitter:description" content="Compute WebCrypto HMAC-SHA256 Stripe-Signature headers, inspect replay timestamp drift, and generate verification snippets locally in your browser.">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "ChargebackShield",
+    "url": "https://chargeback-shield-stripe-webhook-gu.vercel.app/",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Web",
+    "description": "Client-side Stripe webhook HMAC-SHA256 signature generator, anti-replay timestamp drift inspector, and verification snippet builder.",
+    "author": {
+      "@type": "Person",
+      "name": "Ayush Kandwal",
+      "url": "https://sunzzx.github.io/ayush-kandwal-portfolio/"
+    }
+  }
+  </script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
